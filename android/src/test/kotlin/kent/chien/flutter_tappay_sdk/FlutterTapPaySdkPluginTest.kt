@@ -1,27 +1,52 @@
 package kent.chien.flutter_tappay_sdk
 
-import io.flutter.plugin.common.MethodCall
-import io.flutter.plugin.common.MethodChannel
+import android.app.Activity
+import android.content.Context
+import io.flutter.embedding.engine.plugins.FlutterPlugin
+import io.flutter.embedding.engine.plugins.activity.ActivityPluginBinding
+import io.flutter.plugin.common.BinaryMessenger
+import io.flutter.plugin.common.PluginRegistry
 import kotlin.test.Test
+import org.mockito.ArgumentMatchers
 import org.mockito.Mockito
 
-/*
- * This demonstrates a simple unit test of the Kotlin portion of this plugin's implementation.
- *
- * Once you have built the plugin's example app, you can run these tests from the command
- * line by running `./gradlew testDebugUnitTest` in the `example/android/` directory, or
- * you can run them directly from IDEs that support JUnit such as Android Studio.
- */
-
 internal class FlutterTapPaySdkPluginTest {
-  @Test
-  fun onMethodCall_getPlatformVersion_returnsExpectedValue() {
+  private fun createAttachedPlugin(): Triple<FlutterTapPaySdkPlugin, ActivityPluginBinding, Activity> {
     val plugin = FlutterTapPaySdkPlugin()
+    val mockPluginBinding = Mockito.mock(FlutterPlugin.FlutterPluginBinding::class.java)
+    val mockMessenger = Mockito.mock(BinaryMessenger::class.java)
+    val mockContext = Mockito.mock(Context::class.java)
+    Mockito.`when`(mockPluginBinding.binaryMessenger).thenReturn(mockMessenger)
+    Mockito.`when`(mockPluginBinding.applicationContext).thenReturn(mockContext)
 
-    val call = MethodCall("getPlatformVersion", null)
-    val mockResult: MethodChannel.Result = Mockito.mock(MethodChannel.Result::class.java)
-    plugin.onMethodCall(call, mockResult)
+    val mockActivityBinding = Mockito.mock(ActivityPluginBinding::class.java)
+    val mockActivity = Mockito.mock(Activity::class.java)
+    Mockito.`when`(mockActivityBinding.activity).thenReturn(mockActivity)
 
-    Mockito.verify(mockResult).success("Android " + android.os.Build.VERSION.RELEASE)
+    plugin.onAttachedToEngine(mockPluginBinding)
+    plugin.onAttachedToActivity(mockActivityBinding)
+    return Triple(plugin, mockActivityBinding, mockActivity)
+  }
+
+  @Test
+  fun onDetachedFromActivity_doesNotThrowAndRemovesListener() {
+    val (plugin, mockActivityBinding, _) = createAttachedPlugin()
+
+    plugin.onDetachedFromActivity()
+
+    Mockito.verify(mockActivityBinding)
+      .removeActivityResultListener(ArgumentMatchers.any(PluginRegistry.ActivityResultListener::class.java))
+  }
+
+  @Test
+  fun onDetachedFromActivityForConfigChanges_andReattach_doesNotThrow() {
+    val (plugin, mockActivityBinding, _) = createAttachedPlugin()
+
+    plugin.onDetachedFromActivityForConfigChanges()
+    plugin.onReattachedToActivityForConfigChanges(mockActivityBinding)
+    plugin.onDetachedFromActivity()
+
+    Mockito.verify(mockActivityBinding, Mockito.times(2))
+      .removeActivityResultListener(ArgumentMatchers.any(PluginRegistry.ActivityResultListener::class.java))
   }
 }
