@@ -20,7 +20,8 @@ class FlutterTapPaySdkPlugin : FlutterPlugin, MethodCallHandler, ActivityAware {
   private lateinit var channel: MethodChannel
 
   private lateinit var context: Context
-  private lateinit var activity: Activity
+  private var activity: Activity? = null
+  private var activityBinding: ActivityPluginBinding? = null
   private lateinit var googlePayHandler: GooglePayHandler
 
   override fun onAttachedToEngine(flutterPluginBinding: FlutterPlugin.FlutterPluginBinding) {
@@ -32,22 +33,24 @@ class FlutterTapPaySdkPlugin : FlutterPlugin, MethodCallHandler, ActivityAware {
 
   override fun onAttachedToActivity(binding: ActivityPluginBinding) {
     activity = binding.activity
+    activityBinding = binding
     googlePayHandler.setActivity(activity)
     binding.addActivityResultListener(googlePayHandler)
   }
 
   override fun onDetachedFromActivityForConfigChanges() {
-    activity = null!!
+    onDetachedFromActivity()
   }
 
   override fun onReattachedToActivityForConfigChanges(binding: ActivityPluginBinding) {
-    activity = binding.activity
-    googlePayHandler.setActivity(activity)
-    binding.addActivityResultListener(googlePayHandler)
+    onAttachedToActivity(binding)
   }
 
   override fun onDetachedFromActivity() {
-    activity = null!!
+    activityBinding?.removeActivityResultListener(googlePayHandler)
+    activityBinding = null
+    activity = null
+    googlePayHandler.setActivity(null)
   }
 
   override fun onMethodCall(call: MethodCall, result: Result) {

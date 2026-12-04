@@ -54,7 +54,7 @@ class GooglePayHandler(
     }
   }
 
-  private lateinit var activity: Activity
+  private var activity: Activity? = null
   private lateinit var tpdGooglePay: TPDGooglePay
 
   private var merchantName: String = ""
@@ -69,7 +69,7 @@ class GooglePayHandler(
   private var hasPermission: Boolean = false
   private var isGooglePayAvailable: Boolean = false
 
-  fun setActivity(activity: Activity) {
+  fun setActivity(activity: Activity?) {
     this.activity = activity
   }
 
@@ -165,7 +165,13 @@ class GooglePayHandler(
         this.isEmailRequired = isNeedEmail
       }
 
-      tpdGooglePay = TPDGooglePay(activity, tpdMerchant, tpdConsumer)
+      val currentActivity = activity
+      if (currentActivity == null) {
+        triggerCallback(TapPaySdkCommonResult(false, "Activity is not attached."))
+        return
+      }
+
+      tpdGooglePay = TPDGooglePay(currentActivity, tpdMerchant, tpdConsumer)
       tpdGooglePay.isGooglePayAvailable { isReady, message ->
         if (isReady) {
           Log.d("GooglePayHandler", "Google Pay is available")
@@ -226,8 +232,13 @@ class GooglePayHandler(
         googlePayCheckCallback
       )
     } else {
+      val currentActivity = activity
+      if (currentActivity == null) {
+        triggerCallback(TapPaySdkCommonResult(false, "Activity is not attached."))
+        return
+      }
       ActivityCompat.requestPermissions(
-        activity,
+        currentActivity,
         arrayOf(Manifest.permission.READ_PHONE_STATE),
         REQUEST_READ_PHONE_STATE
       )
